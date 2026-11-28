@@ -273,20 +273,35 @@ function terminalHyperlink(url: string): string {
 	return `\x1b]8;;${url}\x07${url}\x1b]8;;\x07`;
 }
 
+function startupFailureDetail(error: unknown): string {
+	if (error instanceof Error) {
+		const status = (error as { status?: unknown }).status;
+		const message = error.message.trim() || error.name;
+		return typeof status === "number" ? `${message} [${status}]` : message;
+	}
+	return typeof error === "string" ? error : "unknown error";
+}
+
 function showStatus(
 	ctx: ExtensionContext,
 	status: HonchoMemoryStatus,
 	workspaceId: string,
 ): void {
-	if (ctx.hasUI) {
-		const workspace =
-			status.kind === "disabled" || status.kind === "unconfigured"
-				? ""
-				: ` · ${workspaceId}`;
-		ctx.ui.setStatus(
-			STATUS_KEY,
-			`Honcho: ${describeStatus(status)}${workspace}`,
-		);
+	// A status write is cosmetic: startup work can finish after the session was
+	// replaced or reloaded, when the captured ctx is stale and throws on access.
+	try {
+		if (ctx.hasUI) {
+			const workspace =
+				status.kind === "disabled" || status.kind === "unconfigured"
+					? ""
+					: ` · ${workspaceId}`;
+			ctx.ui.setStatus(
+				STATUS_KEY,
+				`Honcho: ${describeStatus(status)}${workspace}`,
+			);
+		}
+	} catch {
+		// Nothing to do: the session that asked for this status no longer exists.
 	}
 }
 
@@ -643,13 +658,15 @@ export default function honchoMemory(
 			isFork,
 			forkSourceSessionFile,
 			startup.configuration.config.peerName,
-		).catch(() => {
+		).catch((error: unknown) => {
 			if (!isCurrentStartup(generation)) return;
+			const detail = startupFailureDetail(error);
+			debugLog("honcho:remote", "startup.complete.failed", { detail });
 			showStatus(
 				ctx,
 				{
 					kind: "retrying",
-					reason: "Unable to refresh memory",
+					reason: `Unable to refresh memory: ${detail}`,
 				},
 				startup.workspace.workspaceId,
 			);

@@ -1,6 +1,12 @@
 import { oauthTokensForHost, validOAuthAccessToken } from "./oauth.js";
 
-export const DEFAULT_TIMEOUT_MS = 3_000;
+// Honcho builds the per-session summary and the peer representation on the request
+// path, so `/context` is the one call that is not cheap: measured 58-110 ms from a
+// warm server-side cache and over 3 s cold (the server logs `SHORT_summary_creation`
+// at ~5.8 s on core_engineering). A 3 s ceiling therefore turns an ordinary slow
+// startup into a hard failure — the memory fetch aborts and the whole session runs
+// without memory. Keep the ceiling generous and let HONCHO_TIMEOUT_MS tune it.
+export const DEFAULT_TIMEOUT_MS = 20_000;
 export const DEFAULT_WORKSPACE_ID = "pi";
 export const DEFAULT_PEER_NAME = "user";
 export const DEFAULT_AI_PEER = "pi";
@@ -239,7 +245,7 @@ export function resolveHonchoConfig(
 				cli?.aiPeer,
 				DEFAULT_AI_PEER,
 			),
-			timeoutMs: DEFAULT_TIMEOUT_MS,
+			timeoutMs: positiveInteger(env.HONCHO_TIMEOUT_MS, DEFAULT_TIMEOUT_MS),
 			maxMessageLength: positiveInteger(
 				env.HONCHO_MAX_MESSAGE_LENGTH,
 				DEFAULT_MAX_MESSAGE_LENGTH,

@@ -167,6 +167,7 @@ Workspace IDs must contain only letters, digits, `_`, and `-`, for example `pi-u
 | `HONCHO_BASE_URL` | Honcho API endpoint override. | Honcho SDK default. |
 | `HONCHO_ENABLED` | Set to `false` or `0` to disable remote memory. | Enabled for an enabled repository when credentials exist. |
 | `HONCHO_MAX_MESSAGE_LENGTH` | Maximum safe message chunk size. | `8000` |
+| `HONCHO_TIMEOUT_MS` | Per-request network timeout in milliseconds. Raise it when startup memory loads time out against a slow or cold Honcho (the session `context` call builds the summary on the request path). | `20000` |
 | `PI_CODING_AGENT_DIR` | Pi agent data directory used by local knowledge tools. | `~/.pi/agent` |
 
 Restart or reload Pi after changing API-key credentials or environment configuration. Use `/honcho login` for browser sign-in, and `/honcho init`, `/honcho enable`, and `/honcho disable` to change the repository lifecycle.
